@@ -8,7 +8,7 @@ Minimalistischer Android-Launcher ohne App-Icons, gebaut mit Kotlin und Jetpack 
 - **Knöpfe** funktionieren wie ein Dateisystem: Ein Knopf startet entweder eine App oder öffnet einen Ordner mit wiederum 4 Knöpfen.
 - **Kurz tippen** führt den Knopf aus, **lange drücken** öffnet die Konfiguration (alphabetische App-Liste links, rechts „ORDNER“ und darunter das rote „LÖSCHEN“ mit Sicherheitsabfrage).
 - In Unterordnern gibt es unten einen **ZURÜCK**-Knopf. Auf dem Homescreen bleibt der Platz frei, damit die 4 Knöpfe immer an derselben Stelle sitzen.
-- **Tippen auf Uhrzeit/Datum** öffnet die versteckten Einstellungen: Schriftgrößen sowie Schrift-, Füll- und Randfarbe pro Knopf-Typ (App, Ordner, leer, Zurück).
+- **Tippen auf Uhrzeit/Datum** öffnet die versteckten Einstellungen: Schriftgrößen, Font (alle Systemschriften des Handys) sowie Schrift-, Füll- und Randfarbe pro Knopf-Typ (App, Ordner, leer, Zurück).
 - **Wisch nach unten** im oberen Bereich öffnet das Android-Schnellmenü.
 
 ## Bauen und installieren

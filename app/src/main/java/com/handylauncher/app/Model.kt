@@ -117,6 +117,8 @@ enum class TextSize(val title: String, val min: Float, val max: Float, val defau
 data class LauncherSettings(
     val sizes: Map<TextSize, Float> = TextSize.entries.associateWith { it.default },
     val styles: Map<ButtonKind, ButtonStyle> = ButtonKind.entries.associateWith { ButtonStyle.DEFAULT },
+    /** Pfad der Schriftdatei, leer = Android-Standardschrift. */
+    val font: String = "",
 ) {
     fun size(s: TextSize) = sizes[s] ?: s.default
     fun style(k: ButtonKind) = styles[k] ?: ButtonStyle.DEFAULT
@@ -129,7 +131,7 @@ data class LauncherSettings(
                 put(k.name, JSONObject().put("text", s.text.toJson()).put("fill", s.fill.toJson()).put("border", s.border.toJson()))
             }
         }
-        return JSONObject().put("sizes", sz).put("styles", st)
+        return JSONObject().put("sizes", sz).put("styles", st).put("font", font)
     }
 
     companion object {
@@ -147,6 +149,7 @@ data class LauncherSettings(
                         border = HsvColor.fromJson(s?.optJSONObject("border"), d.border),
                     )
                 },
+                font = o.optString("font", ""),
             )
         }
     }

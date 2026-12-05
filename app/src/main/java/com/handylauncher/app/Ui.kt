@@ -107,7 +107,11 @@ fun LauncherUi(
         if (screen is Screen.Folder) onUp() else onCloseOverlay()
     }
 
-    MaterialTheme(colorScheme = darkColorScheme(primary = White, background = Color.Black, surface = Color.Black)) {
+    val typography = remember(settings.font) { typographyWith(fontFamilyOf(settings.font)) }
+    MaterialTheme(
+        colorScheme = darkColorScheme(primary = White, background = Color.Black, surface = Color.Black),
+        typography = typography,
+    ) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -420,6 +424,8 @@ private fun ColumnScope.SettingsScreen(
     onBack: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf<Pair<ButtonKind, ColorPart>?>(null) }
+    var fontsExpanded by remember { mutableStateOf(false) }
+    val fonts = remember { loadSystemFonts() }
 
     LazyColumn(Modifier.weight(HEADER_WEIGHT + GRID_WEIGHT).fillMaxWidth().padding(horizontal = 8.dp)) {
         item { Text("EINSTELLUNGEN", color = White, fontSize = 34.sp, modifier = Modifier.padding(top = 16.dp, bottom = 24.dp)) }
@@ -434,6 +440,37 @@ private fun ColumnScope.SettingsScreen(
                 range = ts.min..ts.max,
                 onChange = { onChange(settings.copy(sizes = settings.sizes + (ts to it.roundToInt().toFloat()))) },
             )
+        }
+
+        item(key = "font") {
+            val current = fonts.firstOrNull { it.path == settings.font } ?: DEFAULT_FONT
+            Row(
+                Modifier.fillMaxWidth().clickable { fontsExpanded = !fontsExpanded }.padding(vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Font", color = White, fontSize = 18.sp, modifier = Modifier.weight(1f))
+                Text(current.name, color = White, fontSize = 18.sp)
+            }
+        }
+        if (fontsExpanded) {
+            items(fonts, key = { "font-" + it.path }) { font ->
+                val selected = font.path == settings.font
+                Text(
+                    text = font.name,
+                    color = White,
+                    fontSize = 20.sp,
+                    fontFamily = fontFamilyOf(font.path),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .padding(start = 12.dp, top = 2.dp, bottom = 2.dp)
+                        .fillMaxWidth()
+                        .clip(SHAPE)
+                        .border(2.dp, if (selected) White else Color.Transparent, SHAPE)
+                        .clickable { onChange(settings.copy(font = font.path)) }
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                )
+            }
         }
 
         item { SectionTitle("FARBEN") }
