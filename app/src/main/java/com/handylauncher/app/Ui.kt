@@ -78,6 +78,7 @@ private const val GRID_WEIGHT = 5f
 private const val BACK_WEIGHT = 1f
 private val GAP = 6.dp
 private val SHAPE = RoundedCornerShape(10.dp)
+private val DANGER_RED = Color(0xFFD32F2F)
 private val White = Color.White
 
 private val clockFormat = DateTimeFormatter.ofPattern("HH:mm")
@@ -274,6 +275,7 @@ private fun ColumnScope.ConfigScreen(
     onPick: (Node) -> Unit,
 ) {
     var askName by remember { mutableStateOf(false) }
+    var askDelete by remember { mutableStateOf(false) }
 
     Box(Modifier.weight(HEADER_WEIGHT).fillMaxWidth().padding(horizontal = 8.dp, vertical = 16.dp)) {
         Text("KONFIGURATION", color = White, fontSize = 34.sp)
@@ -295,13 +297,26 @@ private fun ColumnScope.ConfigScreen(
                 )
             }
         }
-        LauncherButton(
-            text = "ORDNER",
-            style = settings.style(ButtonKind.FOLDER),
-            textSize = settings.size(TextSize.BUTTON),
-            modifier = Modifier.weight(1f).fillMaxHeight(),
-            onClick = { askName = true },
-        )
+        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(GAP)) {
+            LauncherButton(
+                text = "ORDNER",
+                style = settings.style(ButtonKind.FOLDER),
+                textSize = settings.size(TextSize.BUTTON),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                onClick = { askName = true },
+            )
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .clip(SHAPE)
+                    .background(DANGER_RED)
+                    .clickable { askDelete = true },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("LÖSCHEN", color = White, fontSize = settings.size(TextSize.BUTTON).sp, modifier = Modifier.padding(10.dp))
+            }
+        }
     }
 
     BackSlot(settings, visible = true, onClick = onBack)
@@ -317,14 +332,30 @@ private fun ColumnScope.ConfigScreen(
             },
         )
     }
+
+    if (askDelete) {
+        val detail = when (current) {
+            is Node.Folder -> "Ordner „${current.name}“ und sein Inhalt werden gelöscht."
+            is Node.App -> "„${current.label}“ wird von diesem Knopf entfernt."
+            Node.Empty -> "Der Knopf ist bereits leer."
+        }
+        DialogFrame(onDismiss = { askDelete = false }) {
+            Text("Bist du sicher?", color = White, fontSize = 22.sp)
+            Text(detail, color = White, fontSize = 18.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                DialogAction("ABBRECHEN") { askDelete = false }
+                DialogAction("LÖSCHEN") {
+                    askDelete = false
+                    onPick(Node.Empty)
+                }
+            }
+        }
+    }
 }
 
+/** Schwarzer Dialog mit weißem Rand, wie alle Abfragen im Launcher. */
 @Composable
-private fun FolderNameDialog(initial: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
-    var value by remember { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
-    val focus = remember { FocusRequester() }
-    val confirm = { if (value.text.isNotBlank()) onConfirm(value.text.trim()) }
-
+private fun DialogFrame(onDismiss: () -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         Column(
             Modifier
@@ -334,26 +365,36 @@ private fun FolderNameDialog(initial: String, onDismiss: () -> Unit, onConfirm: 
                 .border(2.dp, White, SHAPE)
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text("Ordnername", color = White, fontSize = 22.sp)
-            OutlinedTextField(
-                value = value,
-                onValueChange = { value = it },
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = White, fontSize = 20.sp),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { confirm() }),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = White,
-                    unfocusedBorderColor = Color.Gray,
-                    cursorColor = White,
-                ),
-                modifier = Modifier.fillMaxWidth().focusRequester(focus),
-            )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                DialogAction("ABBRECHEN", onDismiss)
-                DialogAction("OK", confirm)
-            }
+            content = content,
+        )
+    }
+}
+
+@Composable
+private fun FolderNameDialog(initial: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    var value by remember { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
+    val focus = remember { FocusRequester() }
+    val confirm = { if (value.text.isNotBlank()) onConfirm(value.text.trim()) }
+
+    DialogFrame(onDismiss) {
+        Text("Ordnername", color = White, fontSize = 22.sp)
+        OutlinedTextField(
+            value = value,
+            onValueChange = { value = it },
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = White, fontSize = 20.sp),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { confirm() }),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = White,
+                unfocusedBorderColor = Color.Gray,
+                cursorColor = White,
+            ),
+            modifier = Modifier.fillMaxWidth().focusRequester(focus),
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            DialogAction("ABBRECHEN", onDismiss)
+            DialogAction("OK", confirm)
         }
     }
     LaunchedEffect(Unit) { focus.requestFocus() }
@@ -428,7 +469,7 @@ private fun ColumnScope.SettingsScreen(
                     .fillMaxWidth()
                     .height(64.dp)
                     .clip(SHAPE)
-                    .background(Color(0xFFD32F2F))
+                    .background(DANGER_RED)
                     .clickable(onClick = onOpenDefaultLauncher),
                 contentAlignment = Alignment.Center,
             ) {
