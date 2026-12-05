@@ -96,6 +96,8 @@ fun LauncherUi(
     onButtonLongClick: (Int) -> Unit,
     onUp: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenAppList: () -> Unit,
+    onLaunch: (AppEntry) -> Unit,
     onCloseOverlay: () -> Unit,
     onAssign: (Int, Node) -> Unit,
     onSettingsChange: (LauncherSettings) -> Unit,
@@ -123,9 +125,10 @@ fun LauncherUi(
         ) {
             val folder = tree.folderAt(path)
             when (screen) {
-                Screen.Folder -> FolderScreen(folder, path.isNotEmpty(), settings, onButtonClick, onButtonLongClick, onUp, onOpenSettings)
+                Screen.Folder -> FolderScreen(folder, path.isNotEmpty(), settings, onButtonClick, onButtonLongClick, onUp, onOpenSettings, onOpenAppList)
                 is Screen.Config -> ConfigScreen(folder.children[screen.index], settings, apps, onCloseOverlay) { onAssign(screen.index, it) }
                 Screen.Settings -> SettingsScreen(settings, onSettingsChange, onOpenDefaultLauncher, onCloseOverlay)
+                Screen.AppList -> AppListScreen(settings, apps, onLaunch, onCloseOverlay)
             }
         }
     }
@@ -165,6 +168,7 @@ private fun ColumnScope.FolderScreen(
     onLongClick: (Int) -> Unit,
     onUp: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenAppList: () -> Unit,
 ) {
     val now by produceState(LocalDateTime.now()) {
         while (true) {
@@ -208,24 +212,58 @@ private fun ColumnScope.FolderScreen(
         }
     }
 
-    BackSlot(settings, visible = showBack, onClick = onUp)
+    // Unterster Streifen: in Unterordnern ZURÜCK, auf dem Homescreen die App-Liste.
+    if (showBack) BackSlot(settings, onClick = onUp)
+    else BackSlot(settings, text = "APP-LISTE", kind = ButtonKind.FOLDER, onClick = onOpenAppList)
 }
 
-/** Unterster Streifen: ZURÜCK-Knopf oder leere Fläche (auf dem Homescreen). */
+// ---------------------------------------------------------------- App-Liste
+
+/** Alphabetische Liste aller Apps für selten genutzte Apps ohne eigenen Knopf. */
 @Composable
-private fun ColumnScope.BackSlot(settings: LauncherSettings, visible: Boolean, onClick: () -> Unit) {
-    Spacer(Modifier.height(GAP))
-    Box(Modifier.weight(BACK_WEIGHT).fillMaxWidth()) {
-        if (visible) {
-            LauncherButton(
-                text = "ZURÜCK",
-                style = settings.style(ButtonKind.BACK),
-                textSize = settings.size(TextSize.BUTTON),
-                modifier = Modifier.fillMaxSize(),
-                onClick = onClick,
+private fun ColumnScope.AppListScreen(
+    settings: LauncherSettings,
+    apps: List<AppEntry>,
+    onLaunch: (AppEntry) -> Unit,
+    onBack: () -> Unit,
+) {
+    Box(Modifier.weight(HEADER_WEIGHT).fillMaxWidth().padding(horizontal = 8.dp, vertical = 16.dp)) {
+        Text("APPS", color = White, fontSize = 34.sp)
+    }
+    LazyColumn(Modifier.weight(GRID_WEIGHT).fillMaxWidth()) {
+        items(apps, key = { it.pkg + "/" + it.cls }) { app ->
+            Text(
+                text = app.label,
+                color = White,
+                fontSize = settings.size(TextSize.LIST).sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onLaunch(app) }
+                    .padding(horizontal = 8.dp, vertical = 10.dp),
             )
         }
     }
+    BackSlot(settings, onClick = onBack)
+}
+
+/** Unterster Streifen: standardmäßig der ZURÜCK-Knopf. */
+@Composable
+private fun ColumnScope.BackSlot(
+    settings: LauncherSettings,
+    text: String = "ZURÜCK",
+    kind: ButtonKind = ButtonKind.BACK,
+    onClick: () -> Unit,
+) {
+    Spacer(Modifier.height(GAP))
+    LauncherButton(
+        text = text,
+        style = settings.style(kind),
+        textSize = settings.size(TextSize.BUTTON),
+        modifier = Modifier.weight(BACK_WEIGHT).fillMaxWidth(),
+        onClick = onClick,
+    )
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -323,7 +361,7 @@ private fun ColumnScope.ConfigScreen(
         }
     }
 
-    BackSlot(settings, visible = true, onClick = onBack)
+    BackSlot(settings, onClick = onBack)
 
     if (askName) {
         FolderNameDialog(
@@ -515,7 +553,7 @@ private fun ColumnScope.SettingsScreen(
         }
     }
 
-    BackSlot(settings, visible = true, onClick = onBack)
+    BackSlot(settings, onClick = onBack)
 }
 
 @Composable

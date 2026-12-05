@@ -18,6 +18,7 @@ sealed interface Screen {
     data object Folder : Screen
     data class Config(val index: Int) : Screen
     data object Settings : Screen
+    data object AppList : Screen
 }
 
 class MainActivity : ComponentActivity() {
@@ -48,6 +49,8 @@ class MainActivity : ComponentActivity() {
                 onButtonLongClick = { screen = Screen.Config(it) },
                 onUp = { if (path.isNotEmpty()) path = path.dropLast(1) },
                 onOpenSettings = { screen = Screen.Settings },
+                onOpenAppList = { screen = Screen.AppList },
+                onLaunch = { launchApp(this, Node.App(it.pkg, it.cls, it.label)) },
                 onCloseOverlay = { screen = Screen.Folder },
                 onAssign = ::assign,
                 onSettingsChange = {
